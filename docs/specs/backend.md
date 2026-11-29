@@ -27,8 +27,8 @@ static/           htmx・upload.js・service-worker.js (S3 に置く)
 ## Layers
 
 - 呼び出しは ハンドラー → (要るときだけ) 業務のルール → store の 3 段まで
-- interface は使う側に置き、使うメソッドだけを持たせる。対象は S3・時計など、差し替えたいものに限る
-- DB はモックしない。store は実際の PostgreSQL に当ててテストする ([Testing](testing.md))
+- interface は使う側に置き、使うメソッドだけを持たせる。対象は store・S3・Cognito・時計など、差し替えたいものに限る
+- 単体テストでは、store・S3・Cognito をフェイク (メモリの上で動く簡易版の実装) に差し替える。モックは使わない。store のフェイクと本物には同じテストを流し、振る舞いを揃える ([Testing](testing.md))
 - 依存は `main` で手で組み立てる。DI のフレームワークは使わない
 
 ## Lambda
