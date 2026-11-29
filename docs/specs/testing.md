@@ -11,8 +11,8 @@
 | 単体 | 部品ごとの動き ([下の一覧](#unit)) | なし (DB・S3・Cognito はフェイクに差し替える) | 手元・CI | `app/` を変えた PR ごと |
 | 結合 | DB を通した動き ([下の一覧](#integration)) | PostgreSQL 16 のコンテナ (S3・Cognito はフェイク) | 手元・CI (services の postgres) | `app/` を変えた PR ごと |
 | VRT | 主な画面の見た目 (WebKit・iPhone の画面幅) | 手元の Go のサーバー・PostgreSQL のコンテナ・合成のテストデータ | CI (Playwright の公式 Docker イメージ) | 画面に関わる PR ごと |
-| スモーク | デプロイした `dev` が動いているか (ログインを開くと Cognito へ転送されるか) | `dev` | `deploy.yml` | main にマージするたび |
-| E2E | 主な操作を画面から通しで行う (一覧・再生・お気に入り・削除と復元・小さな動画のアップロード) | `dev` | 手元 (Mac)・`e2e.yml` (macOS のランナー) | リリースのタグを打つ前と大きな変更の後に、手動で |
+| スモーク | デプロイした環境が開けるか (ログインを開くと Cognito へ転送されるか)。読むだけで、データは書き換えない | `dev`・`prod` | `deploy.yml` | デプロイのたび |
+| E2E | 主な操作を画面から通しで行う (一覧・再生・お気に入り・削除と復元・小さな動画のアップロード) | `dev` | `deploy.yml`・手元 | main にマージするたび。タグを打つと、そのコミットで合格したかを確かめる |
 | 実機 | 自動化できない操作 ([下の一覧](#device)) | iPhone | 手元 | リリースの前 |
 
 ## Terms
@@ -60,7 +60,11 @@ DSQL の公式のエミュレーターはないので、PostgreSQL 16 のコン�
 
 ## E2E
 
-- Playwright の WebKit で `dev` を操作する。PR ごとの CI には組み込まず、`e2e.yml` (workflow_dispatch) か手元から実行する
+- Playwright の WebKit で `dev` を操作する。`deploy.yml` が `dev` へのデプロイの後に流し、結果をコミットのチェックとして残す
+- タグを打つと、`deploy.yml` がそのコミットの E2E の結果を確かめ、合格していなければ `prod` に進まない。同じコードに E2E を 2 回流さずに済む
+- `prod` には流さない。テストで上げた動画が家族の一覧に出るため。`prod` ではスモークだけを行う
+- 流し直すときは、`e2e.yml` (workflow_dispatch) か手元から実行する。Dependabot の自動マージでは `deploy.yml` が起動しないので、そのコミットにタグを打つ前に流す
+- テストで上げた動画は、テストの最後に完全削除する
 - ログインは `dev` にだけ作ったテスト用の家族で、予備のパスワードと TOTP を使う (秘密は GitHub のシークレット)
 
 ## Device

@@ -13,7 +13,7 @@
 ## Decision
 
 - E2E と VRT に Playwright を使う。Node と yarn で入れ、`e2e/` に置く。
-- VRT は公式の Docker イメージの中で CI に流す。E2E は `dev` に手動で流す ([Testing](../specs/testing.md))。
+- VRT は公式の Docker イメージの中で CI に流す。E2E は main へのマージのたびに、`dev` へのデプロイの後に流す ([Testing](../specs/testing.md))。
 
 ## Alternatives
 
