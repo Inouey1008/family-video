@@ -10,7 +10,9 @@
 | [data.md](specs/data.md) | 保存する情報・削除・バックアップ・保存料 |
 | [security.md](specs/security.md) | 認証・配信・権限・攻撃への対策 |
 | [observability.md](specs/observability.md) | ログ・アラーム・通知 |
-| [operations.md](specs/operations.md) | Runbook・手動の作業・テスト |
+| [backend.md](specs/backend.md) | Go のバックエンドの構成・ビルド・DSQL への接続・マイグレーション |
+| [testing.md](specs/testing.md) | テストの種類・場所・タイミング |
+| [operations.md](specs/operations.md) | Runbook・手動の作業 |
 
 ## Architecture
 
@@ -92,7 +94,7 @@ GitHub Actions で、AWS へは OIDC で接続する。ロールは読み取り�
 | `dependabot-auto-merge.yml` | Dependabot の PR | patch と minor の更新だけ auto-merge を有効にする (`ci-ok` が通ったらマージ) |
 | `deploy.yml` (未作成) | main へのマージ / タグ (`v*`) | `dev` / `prod` へデプロイ (下の図) |
 | `task.yml` (未作成) | 手動実行 | `cmd/task` ([Operations](specs/operations.md)) |
-| `e2e.yml` (未作成) | 手動実行 | `dev` への E2E ([Operations](specs/operations.md)) |
+| `e2e.yml` (未作成) | 手動実行 | `dev` への E2E の流し直し ([Testing](specs/testing.md)) |
 
 ```mermaid
 flowchart LR
@@ -104,6 +106,7 @@ flowchart LR
 ```
 
 - `prod` の Environment は、タグ (`v*`) からの実行だけを受け付け、Actions の画面で承認するまで止まる。`task.yml` も、実行するときにリリースのタグを選ぶ
+- `dev` へのデプロイの後に、スモークと E2E を流す。E2E が落ちてもリリースは止めない。`prod` へのデプロイの後はスモークだけを行う ([Testing](specs/testing.md))
 - キャッシュの無効化は、`service-worker.js` などの差し替えを反映するため、必要なら行う。ロールバックは、エイリアスを前のバージョンに戻す
 - マイグレーションは、デプロイのジョブが Lambda の更新前に実行する。前のバージョンでも動く形で進める ([Data](specs/data.md))。DSQL は IAM 認証で接続できるので、マイグレーション用の Lambda は持たない
 - 招待と復旧は Cognito のコンソールか CLI で、メンバーの除外は `cmd/task` で行う。管理用の Lambda は持たない
