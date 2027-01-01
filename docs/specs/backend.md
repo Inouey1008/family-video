@@ -24,7 +24,7 @@ app/                    go.mod (module github.com/Inouey1008/family-video/app)
 │   │   ├── command/    状態を変える操作。集約を読み、メソッドで変え、保存する
 │   │   ├── query/      画面用の読み取りと、その読み取りのポート
 │   │   ├── ports.go    Media・Auth のポート
-│   │   └── usecasetest/     Media・Auth の偽物
+│   │   └── usecasetest/     Media・Auth のフェイク
 │   └── adapter/
 │       ├── apigw/      入ってくる側: HTTP API (v2) のイベント ⇄ net/http
 │       ├── web/        入ってくる側: ルーティング・middleware・ハンドラー・テンプレート (embed)
@@ -37,8 +37,8 @@ app/                    go.mod (module github.com/Inouey1008/family-video/app)
 e2e/                    Playwright Test (TypeScript, yarn)。配らない開発用のツール ([Testing](testing.md))
 ```
 
-- 偽物は、インターフェースを持つパッケージの下の `〜test` に置く (Grafana と Go の `httptest` に倣う)
-- 契約テストは同じパッケージに公開の関数で置き、メモリ上の偽物と store の両方から呼ぶ。偽物が本物と同じ振る舞いをすることを保つため ([Testing](testing.md))
+- フェイク (メモリの上で動く簡易版の実装。用語は [Testing](testing.md#terms)) は、インターフェースを持つパッケージの下の `〜test` に置く (Grafana と Go の `httptest` に倣う)
+- 契約テストは同じパッケージに公開の関数で置き、メモリ上のフェイクと store の両方から呼ぶ。フェイクが本物と同じ振る舞いをすることを保つため ([Testing](testing.md))
 
 ## Dependencies
 
@@ -97,6 +97,8 @@ EventBridge Scheduler のスケジュールの入力 (payload) に `{"job":"purg
 Scheduler は Lambda を非同期で呼び出し、失敗すると再試行される。purge は何度流しても壊れない形にする。
 
 手元では、同じバイナリを net/http のサーバーとして起動できる。Lambda の環境変数がないときに、`cmd/lambda` がこの動きになる。
+
+手元と CI (VRT) では、Cognito と S3 をフェイク (`usecasetest`) に差し替えて起動できる。フェイクのログインは誰でも通れるので、Lambda の環境では有効にならないようにする。
 
 参考: [Lambda と EventBridge Scheduler](https://docs.aws.amazon.com/lambda/latest/dg/with-eventbridge-scheduler.html)
 

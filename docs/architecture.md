@@ -91,11 +91,11 @@ GitHub Actions で、AWS へは OIDC で接続する。ロールは読み取り�
 
 | ワークフロー | きっかけ | 内容 |
 |---|---|---|
-| `ci.yml` | PR | Terraform の fmt・validate、読み取り専用ロールでの認証の確認。Dependabot の PR では Claude のレビュー (結果が pass のときだけ通す)。plan と Go のテストは、環境の Terraform と Go のコードを作るときに足す |
+| `ci.yml` | PR | Terraform の fmt・validate、読み取り専用ロールでの認証の確認。Dependabot の PR では Claude のレビュー (結果が pass のときだけ通す)。plan と Go のテスト・VRT は、環境の Terraform と Go のコード・画面を作るときに足す |
 | `dependabot-auto-merge.yml` | Dependabot の PR | patch と minor の更新だけ auto-merge を有効にする (`ci-ok` が通ったらマージ) |
 | `deploy.yml` (未作成) | main へのマージ / タグ (`v*`) | `dev` / `prod` へデプロイ (下の図) |
 | `task.yml` (未作成) | 手動実行 | `cmd/task` ([Operations](specs/operations.md)) |
-| `e2e.yml` (未作成) | 手動実行 | `dev` への E2E ([Testing](specs/testing.md)) |
+| `e2e.yml` (未作成) | 手動実行 | `dev` への E2E の流し直し ([Testing](specs/testing.md)) |
 
 ```mermaid
 flowchart LR
@@ -105,9 +105,11 @@ flowchart LR
   L --> S["static の S3 同期"]
   S --> I["CloudFront のキャッシュの無効化 (必要なら)"]
   I --> T["スモークテスト (dev だけ。/auth/login が 302)"]
+  T --> E["E2E (dev だけ。macOS のランナー)"]
 ```
 
 - `prod` の Environment は、タグ (`v*`) からの実行だけを受け付け、Actions の画面で承認するまで止まる。`task.yml` も、実行するときにリリースのタグを選ぶ
+- E2E が落ちても、リリースは止めない。タグを打つかは結果を見て判断する ([Testing](specs/testing.md))
 - キャッシュの無効化は、`service-worker.js` などの差し替えを反映するため、必要なら行う。ロールバックは、エイリアスを前のバージョンに戻す
 - マイグレーションは、デプロイのジョブが Lambda の更新前に実行する。前のバージョンでも動く形で進める ([Data](specs/data.md))。DSQL は IAM 認証で接続できるので、マイグレーション用の Lambda は持たない
 - 招待と復旧は Cognito のコンソールか CLI で、メンバーの除外は `cmd/task` で行う。管理用の Lambda は持たない

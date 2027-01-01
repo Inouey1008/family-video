@@ -84,7 +84,7 @@ flowchart LR
 
 - 集約ごとに 1 つ持つ
 - interface は domain の集約のパッケージ (`internal/domain/video` など) に置く。Go では interface を使う側に置くのが通例だが、リポジトリは集約の保存先を表す domain の概念で、`usecase` が変わっても形が変わらないため、例外とする
-- 実装は `internal/adapter/store`。メモリ上の偽物は各パッケージの `〜test` に置き、同じ契約テストを流す ([Testing](testing.md))
+- 実装は `internal/adapter/store`。メモリ上のフェイクは各パッケージの `〜test` に置き、同じ契約テストを流す ([Testing](testing.md))
 
 ## Reads
 
