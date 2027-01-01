@@ -18,7 +18,7 @@
 | アップロード | `upload_started` から `upload_completed` | 家族が動画を送ること。サイズが一致すると完了する |
 | 削除 | `Delete` | 動画を通常の一覧から外すこと。30 日は戻せる |
 | 元に戻す | `Restore` | 削除した動画を通常の一覧へ戻すこと |
-| 完全削除 | `Purge` | `videos` の行と S3 の全バージョンを消すこと。`video_lifecycle_events` は `purged` を足して残す。仕組みが日次で行う |
+| 完全削除 | `Purge` | その動画の `favorites` の行・`videos` の行と S3 の全バージョンを消すこと。`video_lifecycle_events` は `purged` を足して残す。仕組みが日次で行う |
 | 放置 | - | `uploading` か `failed` のまま 7 日たった状態。完全削除の対象 |
 | 撮影日時 | `TakenAt` | 動画を撮った日時。UTC で持ち、日本時間で表示する |
 
@@ -58,6 +58,7 @@ flowchart LR
 
 - Favorite を Video から分ける。お気に入りで Video の `updated_at` が変わると、削除・復元と楽観的並行制御でぶつかるため
 - 1 つの command は 1 つの集約を 1 トランザクションで保存する。楽観的並行制御の単位は集約 (`updated_at`)
+- 例外は完全削除 (purge) だけで、Video と、その動画の Favorite を同じトランザクションで消す。外部キーがあるので、Favorite を残したまま Video を消せないため
 - 集約をまたぐ規則 (お気に入りは `ready` の動画だけ) は、command で確かめる
 - 集約のフィールドは非公開にする。作るときは `New` (検証する)、DB から戻すときは専用の関数 (検証済みとして組み立てる) を使う
 - 置き場所は `internal/domain/video`・`internal/domain/favorite`・`internal/domain/member`
