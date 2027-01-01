@@ -98,7 +98,7 @@ Scheduler は Lambda を非同期で呼び出し、失敗すると再試行さ�
 
 手元では、同じバイナリを net/http のサーバーとして起動できる。Lambda の環境変数がないときに、`cmd/lambda` がこの動きになる。
 
-手元と CI (VRT) では、Cognito と S3 をフェイク (`usecasetest`) に差し替えて起動できる。フェイクのログインは誰でも通れるので、Lambda の環境では有効にならないようにする。
+手元と CI (VRT) では、Cognito と S3 をフェイク (`usecasetest`) に差し替えて起動できる。フェイクのログインは誰でも通れるので、差し替える処理はビルドタグ (`//go:build fake`) を付けたファイルに置き、本番のビルドには入れない。環境変数だけで切り替えると、設定を間違えたときに本番でログインを素通りできてしまうため。
 
 参考: [Lambda と EventBridge Scheduler](https://docs.aws.amazon.com/lambda/latest/dg/with-eventbridge-scheduler.html)
 

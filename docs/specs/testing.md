@@ -31,6 +31,8 @@ Go のコードの構成は [Backend](backend.md)、業務の言葉 (集約・�
 | services | GitHub Actions で、ジョブの横に一緒に起動するコンテナ。CI の PostgreSQL に使う |
 | `workflow_dispatch` | GitHub Actions のワークフローを、画面から手で起動できるようにする設定 |
 | TOTP | 30 秒ごとに変わる 6 桁の数字でのログイン (認証アプリのワンタイムパスワード) |
+| 照合順序 C | 文字列を文字のコードの順に並べる設定。DSQL はこれだけに対応する |
+| ビルドタグ | Go のファイルを、指定したときだけビルドに含める仕組み (`//go:build`) |
 
 ### Conflict error (40001)
 
@@ -61,7 +63,7 @@ sequenceDiagram
 | 種類 | 何を確かめるか | 使うもの | どこで | いつ |
 |---|---|---|---|---|
 | 単体 | 部品ごとの動き ([下の一覧](#unit)) | なし (DB・S3・Cognito はフェイク) | 手元・CI | `app/` を変えた PR ごと |
-| 結合 | DB を通した動き ([下の一覧](#integration)) | PostgreSQL のコンテナ (S3・Cognito はフェイク) | 手元・CI (services の postgres) | `app/` を変えた PR ごと |
+| 結合 | DB を通した動き ([下の一覧](#integration)) | PostgreSQL 16 のコンテナ (S3・Cognito はフェイク) | 手元・CI (services の postgres) | `app/` を変えた PR ごと |
 | VRT | 主な画面の見た目 (WebKit・iPhone の画面幅) | 手元の構成 (Go のサーバー・PostgreSQL・フェイク・合成のテストデータ) | CI (Playwright の公式 Docker イメージ) | 画面に関わる PR ごと |
 | スモーク | dev の CloudFront の URL で、`/auth/login` が Cognito への 302 を返すか | `dev` | `deploy.yml` | main にマージするたび |
 | E2E | 主な操作を画面から通しで行う (一覧・再生・お気に入り・削除と復元・小さな動画のアップロード) | `dev` | `deploy.yml` (macOS のランナー)・手元 | main にマージするたび |
@@ -121,11 +123,12 @@ flowchart LR
 
 ## Local PostgreSQL
 
-DSQL の公式のエミュレーターはないので、結合テストと手元の開発はローカルの PostgreSQL に接続する。DSQL との違いは、次のように補う。
+DSQL の公式のエミュレーターはないので、結合テストと手元の開発はローカルの PostgreSQL 16 に接続する。DSQL との違いは、次のように補う。
 
 | DSQL との違い | 補い方 |
 |---|---|
 | DSQL は分離レベルが REPEATABLE READ に固定 | PostgreSQL では pgx の `TxOptions` で明示して合わせる |
+| DSQL は照合順序が C だけ | PostgreSQL のデータベースも照合順序 C で作る。既定のままだと、文字列の並び順が DSQL と変わる |
 | 競合エラー (40001) は、DSQL では COMMIT のとき、PostgreSQL では 2 つ目の UPDATE のときに出る | COMMIT のときの再試行は単体で、UPDATE のときの再試行は結合で確かめる |
 | `CREATE INDEX ASYNC` は PostgreSQL では通らない | `cmd/migrate` が PostgreSQL のときだけ `INDEX` に置き換える ([Backend](backend.md)) |
 | DDL と DML を 1 つのトランザクションに混ぜられない | 単体でマイグレーションのファイルを検査し、`deploy.yml` で `dev` に流す |
@@ -152,7 +155,7 @@ flowchart LR
 
 - `dev` のデータは使わない。家族の動画や名前は入れない
 - 基準画像は OS とブラウザごとに別になるので、Playwright の公式 Docker イメージの中で作って比べる ([Playwright のスクリーンショット比較](https://playwright.dev/docs/test-snapshots))
-- Cognito と S3 は、フェイク (`usecasetest`) に差し替える。フェイクのログインは手元と CI でしか有効にならないようにする。本番で有効になると、ログインを素通りできてしまうため
+- Cognito と S3 は、フェイク (`usecasetest`) に差し替える。フェイクのログインはビルドタグを付けたときだけバイナリに入れる。本番で有効になると、ログインを素通りできてしまうため ([Backend](backend.md))
 - Linux の WebKit では動画を再生できないので、動画の部分と日時などの変わる部分は `mask` で隠す
 - 比べるのは、一覧・詳細・削除した動画・アップロードなどの主な画面。部品の見本ページ (`/_catalog`。#28 で方針を決める) ができたら、それも撮る
 - Playwright の WebKit は iPhone の Safari とは別物で、VRT が確かめるのは「前と見た目が変わっていないか」だけ。Safari での見た目は実機で確かめる
@@ -161,10 +164,10 @@ flowchart LR
 
 - Playwright の WebKit で `dev` を操作する。`deploy.yml` が `dev` へのデプロイの後に流し、落ちたら Actions の失敗として知らせる。リリースは止めない
 - macOS のランナーで動かす。動画のコーデックが Linux の WebKit と大きく違い、再生を試せないため。public リポジトリなので、macOS のランナーも無料
-- マージが続いても E2E が同時に走らないよう、`deploy.yml` に `concurrency` を付ける
+- マージが続いても E2E が同時に走らないよう、`deploy.yml` に `concurrency` を付ける。`cancel-in-progress` は `false` にする。前のデプロイを途中で取り消すと、マイグレーションの途中で止まるおそれがあるため
 - `prod` には流さない。テストで上げた動画が家族の一覧に出るため
 - 流し直すときは、`e2e.yml` (workflow_dispatch) か手元から実行する。Dependabot の自動マージでは `deploy.yml` が起動しないので、必要なら手で流す
-- テストで上げた動画は、テストの最後に完全削除する
+- テストで上げた動画は、テストの最初と最後に完全削除する。途中で落ちて残った前回の動画も、次の回の最初に消える
 - ログインは `dev` にだけ作ったテスト用の家族で、予備のパスワードと TOTP を使う (秘密は GitHub のシークレット)
 - テストは `e2e/` に置く。依存は `@playwright/test` だけ ([ADR-0031](../adr/0031-playwright.md))
 

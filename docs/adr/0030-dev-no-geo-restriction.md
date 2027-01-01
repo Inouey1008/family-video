@@ -6,7 +6,7 @@
 ## Context
 
 - [ADR-0021](0021-attack-protection.md) で、CloudFront の地域制限は `JP` だけを許可した
-- GitHub のランナーは国外にある。デプロイ後のスモークテスト (`deploy.yml`) と E2E (`e2e.yml`) が dev の CloudFront に届かず、403 になる
+- GitHub のランナーは国外にある。デプロイ後のスモークテストと E2E (`deploy.yml`)、E2E の流し直し (`e2e.yml`) が dev の CloudFront に届かず、403 になる
 - PRD の Security の「日本国内からのアクセスだけを許可する」は、家族が使う prod の要件。dev にあるのはテスト用の家族のデータだけ
 
 ## Decision
