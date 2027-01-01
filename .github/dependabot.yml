@@ -8,5 +8,10 @@ updates:
       default-days: 14
     commit-message:
       prefix: chore
+    # 更新が複数の PR に分かれると、2 件目以降は workflows 権限の不足で自動マージに失敗するので、1 つにまとめる。
+    # major は個別の PR にし、人が見る。
+    groups:
+      github-actions:
+        update-types: [minor, patch]
   # infra/terraform/initial_setup (bootstrap) は手元で apply するので、Dependabot の対象にしない。
   # 版は bootstrap を触るときに手で上げる。terraform は環境 (env/dev・env/prod) を作るときに足す。
