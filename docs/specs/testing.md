@@ -23,11 +23,35 @@
 | マイグレーション | DB のテーブルや索引を作り変える SQL。`cmd/migrate` が流す |
 | DDL・DML | DDL はテーブルや索引を作り変える SQL (`CREATE` など)。DML はデータを読み書きする SQL (`INSERT`・`UPDATE` など) |
 | `CREATE INDEX ASYNC` | DSQL で索引を作る文。裏で作られるので、完了を待ってから使う |
-| 競合エラー (40001) | 2 つの処理が同じ行を同時に書き換えたとき、後から確定しようとした側に DB が返すエラー。番号は PostgreSQL の決まり (`serialization_failure`) |
+| 競合エラー (40001) | 2 つの処理が同じ行を同時に書き換えたとき、後から確定しようとした側に DB が返すエラー。詳しくは[下](#conflict-error-40001) |
 | 照合順序 C | 文字列を文字のコードの順に並べる設定。DSQL と並び順を揃えるため、PostgreSQL のコンテナでも使う |
 | services | GitHub Actions で、ジョブの横に一緒に起動するコンテナ。CI の PostgreSQL に使う |
 | `workflow_dispatch` | GitHub Actions のワークフローを、画面から手で起動できるようにする設定 |
 | TOTP | 30 秒ごとに変わる 6 桁の数字でのログイン (認証アプリのワンタイムパスワード) |
+
+### Conflict error (40001)
+
+40001 は、DB が「ほかの処理と同じ行を同時に書き換えたので、この書き込みは取り消した。やり直してほしい」と返すときのエラーの番号。PostgreSQL が決めた番号 (`serialization_failure`) で、DSQL も同じ番号を返す。
+
+```mermaid
+sequenceDiagram
+  participant A as Aさん (削除)
+  participant DB as DSQL
+  participant B as Bさん (お気に入り)
+  A->>DB: 動画 1 を書き換える
+  B->>DB: 動画 1 を書き換える
+  A->>DB: 確定 (COMMIT)
+  DB-->>A: 成功
+  B->>DB: 確定 (COMMIT)
+  DB-->>B: 40001 (A さんと重なったので取り消し)
+  B->>DB: アプリが最初からやり直す
+  DB-->>B: 成功
+```
+
+- **起きる理由:** DSQL は書き換えの途中でロックを取らない。確定するときに、ほかの処理と同じ行を書き換えていないかを調べ、重なっていれば後の側を取り消す
+- **起きる頻度:** 家族がまったく同時に同じ動画を操作したときだけなので、まれ
+- **アプリの対応:** 受け取ったら、処理を最初から決まった回数だけやり直す。利用者にはエラーを見せない ([Backend](backend.md))
+- **PostgreSQL との違い:** DSQL は確定 (COMMIT) のときに返す。PostgreSQL は書き換え (UPDATE) のときに返すことが多い。テストの場所が単体と結合に分かれるのはこのため ([Integration](#integration))
 
 ## Test types
 
