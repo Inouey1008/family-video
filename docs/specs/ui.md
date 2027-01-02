@@ -109,7 +109,7 @@ flowchart LR
 
 ## App Name and Icon
 
-**名前は Flicker (フリッカー)。** キツツキの仲間のとりの名前で、映画を指すくだけた言い方の flick にも通じる。ホーム画面でアイコンの下に出す (Web App Manifest の `name`・`short_name` と `<title>`)。一覧の画面の題名は「動画」のままにする。
+**名前は Enaga (エナガ)。** 丸い体に長い尾の小さなとりで、群れで暮らし、ほかの親の子育てを手伝うことがある。ホーム画面でアイコンの下に出す (Web App Manifest の `name`・`short_name` と `<title>`)。一覧の画面の題名は「動画」のままにする。
 
 アイコンは、とりの羽を再生マークにする。画像は [`app/static/icons/`](../../app/static/icons/) に置く。
 
