@@ -54,7 +54,7 @@ flowchart LR
 |---|---|---|
 | Video | 動画の情報とライフサイクル | 遷移は [Data](data.md) の表のとおり。アップロードの開始・完了はアップロードした家族だけ。戻せるのは削除から 30 日以内。完全削除の対象は削除から 30 日・7 日放置 |
 | Favorite | メンバー × 動画 | 同じ組は 1 つ。登録できるのは `ready` の動画だけ。削除しても Favorite は消さない |
-| Member | 表示名 | 初回ログイン (`/auth/callback`) で作る |
+| Member | 表示名 | 初回ログイン (`/auth/callback`) で作る。表示名を変えられるのは本人だけ |
 
 - Favorite を Video から分ける。お気に入りで Video の `updated_at` が変わると、削除・復元と楽観的並行制御でぶつかるため
 - 1 つの command は 1 つの集約を 1 トランザクションで保存する。楽観的並行制御の単位は集約 (`updated_at`)
@@ -69,6 +69,7 @@ flowchart LR
 |---|---|
 | `VideoID` | UUIDv7 |
 | `MemberID` | Cognito の `sub` |
+| `DisplayName` | 画面に出す名前。前後の空白を除いて 1〜20 文字 |
 | `State` | `uploading`・`ready`・`failed`・`deleted` |
 | `Action` | 出来事の種類 |
 | `TakenAt` | 撮影日時。UTC で持ち、日本時間で出す |

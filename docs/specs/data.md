@@ -56,7 +56,7 @@ erDiagram
 
 - S3: 動画とサムネイル
 - 撮影日時は UTC で保存し、日本時間で表示する
-- `members` の行は、家族が初めてログインしたとき (`/auth/callback`) に Cognito の情報から作る
+- `members` の行は、家族が初めてログインしたとき (`/auth/callback`) に Cognito の情報から作る。名前はあとから本人が変えられるので、2 回目からのログインでは上書きしない
 - 家族を除外しても、`members` と `videos` の行と動画は残す。除外したかどうかは Cognito の無効化で判断する
 
 ## Lifecycle
