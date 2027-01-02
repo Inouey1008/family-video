@@ -78,7 +78,7 @@ flowchart LR
 
 - アイコンは Material Symbols (Rounded、Apache License 2.0) を使い、要る分だけ SVG を HTML に埋め込む。SF Symbols は、Web アプリで使うことをライセンスが認めていないと読めるので使わない
 - 空の表示のアイコンは、一覧が `video_library`、お気に入りが `star`、アップロードが `movie`、削除した動画が `delete`。エラーの画面には付けない
--文字のないボタンには `aria-label` を付ける
+- 文字のないボタンには `aria-label` を付ける
 - 押している間と、応答を待つ間は、そのボタンを押せなくする。二重の送信を防ぐため
 - ノッチとホームバーに重ならないよう、`env(safe-area-inset-*)` で余白を足す
 
