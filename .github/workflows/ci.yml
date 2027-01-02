@@ -18,6 +18,7 @@ jobs:
       contents: read
       pull-requests: read # 変更されたファイルを API で読むために必要
     outputs:
+      go: ${{ steps.filter.outputs.go }}
       terraform: ${{ steps.filter.outputs.terraform }}
     steps:
       - name: Detect changed files
@@ -25,10 +26,47 @@ jobs:
         uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
         with:
           filters: |
+            go:
+              - 'app/**'
+              - 'mise.toml'
+              - '.github/workflows/ci.yml'
             terraform:
               - 'infra/terraform/**'
               - 'mise.toml'
               - '.github/workflows/ci.yml'
+
+  go:
+    needs: changes
+    if: needs.changes.outputs.go == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up tools
+        uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+
+      - name: gofmt
+        run: |
+          files=$(gofmt -l .)
+          [[ -z "$files" ]] || { echo "gofmt されていません:"; echo "$files"; exit 1; }
+
+      - name: go vet
+        run: go vet ./...
+
+      - name: go test
+        run: go test -race ./...
+
+      - name: govulncheck
+        run: go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./...
 
   terraform-validate:
     needs: changes
@@ -41,7 +79,8 @@ jobs:
       fail-fast: false
       matrix:
         root:
-          - infra/terraform/initial_setup # env/dev・env/prod は作るときに足す
+          - infra/terraform/initial_setup
+          - infra/terraform/env/dev
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -62,7 +101,8 @@ jobs:
         working-directory: ${{ matrix.root }}
         run: terraform validate
 
-  aws-readonly:
+  # 読み取り専用のロールで、マージしたら dev がどう変わるかを出す
+  terraform-plan:
     needs: changes
     # フォークの PR では OIDC のトークンが出ないので飛ばす
     if: >-
@@ -73,7 +113,19 @@ jobs:
     permissions:
       contents: read
       id-token: write
+    env:
+      TF_ROOT: infra/terraform/env/dev
+      TF_IN_AUTOMATION: 'true'
+      TF_VAR_aws_account_id: ${{ secrets.AWS_ACCOUNT_ID }}
     steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up tools
+        uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+
       - name: Configure AWS credentials
         uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
         with:
@@ -82,8 +134,17 @@ jobs:
           aws-region: ap-northeast-1
           mask-aws-account-id: true
 
-      - name: Check caller identity
-        run: aws sts get-caller-identity --query Arn --output text
+      - name: Terraform init
+        env:
+          STATE_BUCKET: ${{ vars.TF_STATE_BUCKET }}
+        run: terraform -chdir="$TF_ROOT" init -input=false -backend-config="bucket=$STATE_BUCKET"
+
+      # 読み取り専用なのでロックは取らない。ログは公開されるので、API などの ID を伏せる。
+      - name: Terraform plan
+        shell: bash # pipefail を有効にする
+        run: |
+          terraform -chdir="$TF_ROOT" plan -lock=false -input=false -no-color \
+            | sed -E 's/\[id=[^]]*\]/[id=***]/g'
 
   # Dependabot の PR だけ、Claude が差分を読んで依存の更新として安全かを判定する。
   # Claude には Bash を渡さない (環境変数のトークンを読まれる経路を残さない)。
@@ -150,7 +211,7 @@ jobs:
           [[ "$verdict" == "pass" ]] || exit 1
 
   ci-ok:
-    needs: [changes, terraform-validate, aws-readonly, ai-review]
+    needs: [changes, go, terraform-validate, terraform-plan, ai-review]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5

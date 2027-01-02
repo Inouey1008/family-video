@@ -8,3 +8,6 @@ backend.hcl
 backend_override.tf
 *.tfplan
 crash.log
+
+# Go
+/app/dist/

@@ -66,7 +66,7 @@ sequenceDiagram
 | 単体 | 部品ごとの動き ([下の一覧](#unit)) | なし (DB・S3・Cognito はフェイク) | 手元・CI | `app/` を変えた PR ごと |
 | 結合 | DB を通した動き ([下の一覧](#integration)) | PostgreSQL 16 のコンテナ (S3・Cognito はフェイク) | 手元・CI (services の postgres) | `app/` を変えた PR ごと |
 | VRT | 主な画面の見た目 (Chrome・iPhone の画面幅) | 手元の構成 (Go のサーバー・PostgreSQL・フェイク・合成のテストデータ) | CI・Chromatic | 画面に関わる PR ごと |
-| スモーク | dev の CloudFront の URL で、`/auth/login` が Cognito への 302 を返すか | `dev` | `deploy.yml` | main にマージするたび |
+| スモーク | dev の CloudFront の URL で、`/` が `Hello` を返すか。ログインを作ったら、`/auth/login` が Cognito への 302 を返すかに変える | `dev` | `deploy.yml` | main にマージするたび |
 | E2E | 主な操作を画面から通しで行う (一覧・再生・お気に入り・削除と復元・小さな動画のアップロード) | `dev` | `deploy.yml` (macOS のランナー)・手元 | main にマージするたび |
 | 実機 | 自動化できない操作 ([下の一覧](#device)) | iPhone | 手元 | リリースの前。画面の見た目は、画面を変えたときにも |
 
@@ -199,13 +199,13 @@ iPhone の Chrome も中身は WebKit なので、ブラウザを絞っても自
 
 ## CI
 
-Go のコードを作るとき (#10) に、`ci.yml` に次のジョブを足す。VRT は画面を作るときに足す。
+`ci.yml` の `go` ジョブで、次を流す。VRT は画面を作るときに足す。
 
 - `gofmt -l`
 - `go vet`
-- `go test -race ./...` (結合テストの PostgreSQL は、ジョブの services で起動する)
+- `go test -race ./...` (結合テストの PostgreSQL は、DB を作るときにジョブの services で起動する)
 - `govulncheck`
 
 ## Dependabot
 
-`app/` (gomod) と `e2e/` (npm) は、作るときに Dependabot の対象へ足す。`e2e/` の更新は、E2E が PR では流れないので、自動マージの対象から外す。
+`app/` (gomod) は Dependabot の対象にしている。`e2e/` (npm) は、作るときに足す。`e2e/` の更新は、E2E が PR では流れないので、自動マージの対象から外す。

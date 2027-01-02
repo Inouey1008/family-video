@@ -91,27 +91,30 @@ GitHub Actions で、AWS へは OIDC で接続する。ロールは読み取り�
 
 | ワークフロー | きっかけ | 内容 |
 |---|---|---|
-| `ci.yml` | PR | Terraform の fmt・validate、読み取り専用ロールでの認証の確認。Dependabot の PR では Claude のレビュー (結果が pass のときだけ通す)。plan と Go のテスト・VRT は、環境の Terraform と Go のコード・画面を作るときに足す |
+| `ci.yml` | PR | Go の gofmt・vet・テスト・govulncheck。Terraform の fmt・validate と、読み取り専用ロールでの `dev` の plan。Dependabot の PR では Claude のレビュー (結果が pass のときだけ通す)。VRT は画面を作るときに足す |
 | `dependabot-auto-merge.yml` | Dependabot の PR | patch と minor の更新だけ auto-merge を有効にする (`ci-ok` が通ったらマージ) |
-| `deploy.yml` (未作成) | main へのマージ / タグ (`v*`) | `dev` / `prod` へデプロイ (下の図) |
+| `deploy.yml` | main へのマージ (`app/`・`dev` の Terraform を変えたとき)・手動実行 | `dev` へデプロイ (下の図)。タグ (`v*`) での `prod` へのデプロイは、`prod` を作るときに足す |
 | `task.yml` (未作成) | 手動実行 | `cmd/task` ([Operations](specs/operations.md)) |
 | `e2e.yml` (未作成) | 手動実行 | `dev` への E2E の流し直し ([Testing](specs/testing.md)) |
 
 ```mermaid
 flowchart LR
-  A["terraform apply"] --> B["Go のビルド"]
-  B --> M["マイグレーション (cmd/migrate)"]
+  B["Go のビルド"] --> A["terraform apply"]
+  A --> M["マイグレーション (cmd/migrate)"]
   M --> L["Lambda の新しいバージョンを発行し、エイリアスを切り替え"]
   L --> S["static の S3 同期"]
   S --> I["CloudFront のキャッシュの無効化 (必要なら)"]
-  I --> T["スモークテスト (dev だけ。/auth/login が 302)"]
+  I --> T["スモークテスト (dev だけ)"]
   T --> E["E2E とスクリーンショットの保存 (dev だけ。macOS のランナー)"]
 ```
 
 - `prod` の Environment は、タグ (`v*`) からの実行だけを受け付け、Actions の画面で承認するまで止まる。`task.yml` も、実行するときにリリースのタグを選ぶ
+- 図のうち、マイグレーション・static の同期・キャッシュの無効化・E2E は、DB や画面を作るときに足す
+- Lambda のコードとエイリアスの向き先は `deploy.yml` が変え、Terraform は変えない
+- Actions のログは公開されるので、アプリの URL と、API などの ID は伏せる
 - VRT は Chromatic で行い、マージの必須チェックにはしない ([ADR-0031](adr/0031-playwright.md))
 - E2E が落ちても、リリースは止めない。タグを打つかは結果を見て判断する ([Testing](specs/testing.md))
 - キャッシュの無効化は、`service-worker.js` などの差し替えを反映するため、必要なら行う。ロールバックは、エイリアスを前のバージョンに戻す
 - マイグレーションは、デプロイのジョブが Lambda の更新前に実行する。前のバージョンでも動く形で進める ([Data](specs/data.md))。DSQL は IAM 認証で接続できるので、マイグレーション用の Lambda は持たない
 - 招待と復旧は Cognito のコンソールか CLI で、メンバーの除外は `cmd/task` で行う。管理用の Lambda は持たない
-- Dependabot の自動マージは GITHUB_TOKEN で行うので、main への push で動くワークフロー (将来の `deploy.yml`) は起動しない
+- Dependabot の自動マージは GITHUB_TOKEN で行うので、main への push で動く `deploy.yml` は起動しない。反映するときは手で流す

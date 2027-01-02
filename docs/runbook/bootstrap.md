@@ -105,9 +105,10 @@ terraform apply
    | dev | `family-video-dev` |
    | prod | `family-video-prod` |
 
-2. Environment `dev`: deployment branch を `main` だけにする
-3. Environment `prod`: deployment tag を `v*` だけにし、Required reviewers を付ける。一人で開発するので、自分で承認できるようにする
-4. タグ `v*` を作れる人を自分だけに絞る。リポジトリのルールセット (Settings → Rules → Rulesets) でタグ `v*` を対象にし、作成を制限して、bypass できるのを自分だけにする
+2. リポジトリの変数 `TF_STATE_BUCKET` に、state のバケット名 (`state_bucket_name` と同じ値) を入れる
+3. Environment `dev`: deployment branch を `main` だけにする
+4. Environment `prod`: deployment tag を `v*` だけにし、Required reviewers を付ける。一人で開発するので、自分で承認できるようにする
+5. タグ `v*` を作れる人を自分だけに絞る。リポジトリのルールセット (Settings → Rules → Rulesets) でタグ `v*` を対象にし、作成を制限して、bypass できるのを自分だけにする
 
 `sub` にタグは入らない。prod をタグからだけ実行する制限は、Environment の設定が担う。
 
@@ -120,4 +121,6 @@ terraform apply
 - dev / prod のロールに IAM の権限 (Lambda の実行ロールの作成・`PassRole` など) を足すときは、ロール名の prefix の制限と permissions boundary を条件にする
 - 秘密の値は state に入れない (Secrets Manager の値は Terraform の外で入れる)。Lambda の環境変数にも秘密を入れない。`family-video-ci-readonly` は state と Lambda の設定を読めるため
 - bootstrap (`infra/terraform/initial_setup/`) は CI で plan しない。手元の SSO の管理者だけが plan と apply をする
-- ロールの権限を足すたびに、この手順で bootstrap を apply する
+- 環境のロールの権限は `env_permissions.tf` にある。ほかのプロジェクトのリソースを変えられないよう、名前かタグで絞る。API Gateway のルートと統合だけはタグを付けられず、同じアカウントのほかの HTTP API のものも変えられる
+- ロールの権限を足すたびに、この手順で bootstrap を apply する。その権限を使う PR は、apply してからマージする
+- Lambda の予約同時実行数は、アカウントの上限から 100 を残した分までしか取れない。`aws lambda get-account-settings` で上限を確かめ、足りなければ上限の引き上げを申請する

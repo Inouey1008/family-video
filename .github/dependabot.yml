@@ -13,5 +13,27 @@ updates:
     groups:
       github-actions:
         update-types: [minor, patch]
-  # infra/terraform/initial_setup (bootstrap) は手元で apply するので、Dependabot の対象にしない。
-  # 版は bootstrap を触るときに手で上げる。terraform は環境 (env/dev・env/prod) を作るときに足す。
+  - package-ecosystem: gomod
+    directory: /app
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 14
+    commit-message:
+      prefix: chore
+    groups:
+      gomod:
+        update-types: [minor, patch]
+  # infra/terraform/initial_setup (bootstrap) は手元で apply するので、対象にしない。
+  # 版は bootstrap を触るときに手で上げる。env/prod は作るときに足す。
+  - package-ecosystem: terraform
+    directory: /infra/terraform/env/dev
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 14
+    commit-message:
+      prefix: chore
+    groups:
+      terraform:
+        update-types: [minor, patch]
