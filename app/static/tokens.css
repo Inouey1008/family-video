@@ -1,0 +1,95 @@
+/* デザイントークン。値はこのファイルを正とし、使い方は docs/specs/ui.md の Design Tokens に書く。 */
+
+:root {
+  color-scheme: light dark;
+
+  /* 色 */
+  --color-bg: #ffffff;
+  --color-surface: #f2f2f2;
+  --color-float: #ffffff;
+  --color-text: #141414;
+  --color-text-muted: #5c5c5c;
+  --color-border: #d6d6d6;
+  --color-accent: #1c1c1c;
+  --color-on-accent: #ffffff;
+  --color-favorite: #945600;
+  --color-danger: #b92525;
+  --color-on-danger: #ffffff;
+  --color-skeleton: #e5e5e5;
+  /* 動画やサムネイルに重ねるので、ダークモードでも変えない */
+  --color-media: #000000;
+  --color-overlay: rgb(0 0 0 / 0.72);
+  --color-on-overlay: #ffffff;
+  --color-overlay-favorite: #ffc24a;
+
+  /* 文字。rem なので、iPhone の文字の大きさの設定に合わせて変わる */
+  --text-sm: 0.8125rem;
+  --text-md: 1rem;
+  --text-lg: 1.25rem;
+  --text-xl: 1.625rem;
+  --leading-tight: 1.3;
+  --leading-normal: 1.5;
+  --weight-normal: 400;
+  --weight-bold: 600;
+
+  /* 余白。文字を大きくしても幅を取りすぎないよう px にする */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+
+  /* 角の丸み */
+  --radius-sm: 6px;
+  --radius-md: 12px;
+  --radius-full: 999px;
+
+  /* 影。画面に浮かせるものだけに使う */
+  --shadow-float: 0 4px 20px rgb(0 0 0 / 0.22);
+
+  /* 押せるものの最小の大きさ */
+  --size-tap: 44px;
+
+  /* 動き */
+  --duration-fast: 150ms;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-bg: #0f0f0f;
+    --color-surface: #1f1f1f;
+    --color-float: #2b2b2b;
+    --color-text: #f3f3f3;
+    --color-text-muted: #ababab;
+    --color-border: #3d3d3d;
+    --color-accent: #f3f3f3;
+    --color-on-accent: #141414;
+    --color-favorite: #ffc24a;
+    --color-danger: #ff8a80;
+    --color-on-danger: #2b0705;
+    --color-skeleton: #2b2b2b;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --duration-fast: 0ms;
+  }
+}
+
+/* 1rem を決める。17px は、iPhone の文字の大きさが標準のときの本文の大きさ */
+html {
+  font-family: system-ui, sans-serif;
+  font-size: 17px;
+  line-height: var(--leading-normal);
+}
+
+/* iPhone では、設定した文字の大きさ (Dynamic Type) に合わせる。
+   font は書体も上書きするが、iPhone のシステムフォントになるだけなので system-ui と変わらない */
+@supports (font: -apple-system-body) {
+  html {
+    font: -apple-system-body;
+    line-height: var(--leading-normal);
+  }
+}

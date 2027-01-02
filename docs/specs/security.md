@@ -67,6 +67,28 @@ sequenceDiagram
 - メンバーから外すときは、Cognito のユーザーを無効にし、refresh token を取り消す。残った access token も 15 分以内に切れる
 - ログインなしで通すのは `/auth/login`・`/auth/callback`・`/static/*` だけ。ほかはログイン画面へ飛ばし、DB には触れない
 
+### Account
+
+ログイン方法の変更は Cognito の画面に任せ、アプリではパスワードもパスキーも受け取らない。
+
+| 操作 | 行うところ |
+|---|---|
+| パスキーの追加 | Cognito の `/passkeys/add`。ログイン中の人だけが使える |
+| パスワードの変更 | Cognito の `/forgotPassword`。ログインしていなくても開けるページで、メールに届く確認コードで本人を確かめてから設定し直す |
+| 名前の変更 | アプリ。変えられるのは自分の名前だけ。対象は access token の `sub` で決め、リクエストの値は使わない |
+
+ログアウトは、次の順に行う。切れるのは、その端末のログインだけ。
+
+1. Cognito の `/oauth2/revoke` で refresh token を取り消す
+2. access token と refresh token の Cookie を消す
+3. Cognito の `/logout` へ移す。Cognito 側のログインが残っていると、次のログインで本人確認が省かれるため
+
+- 1 に失敗しても、2 と 3 は行い、失敗をログに残す
+- なくした端末は、開発者が Cognito の `AdminUserGlobalSignOut` で、その人のすべての端末の refresh token を取り消す。残った access token も 15 分以内に切れる
+- Cognito のセッションの追跡 (session tracking。既定は無効) を有効にする。無効のままだと、refresh token を取り消しても Cognito 側のログイン (既定で 60 分) が残り、なくした端末からログインし直せるため。有効にして切れることは、ログインを作るときに `dev` で確かめる。切れなければ、Cognito 側のログインの期限が過ぎるまで、その人のユーザーを無効にしてから戻す手順にする
+
+参考: [managed login のページ](https://docs.aws.amazon.com/cognito/latest/developerguide/managed-login-endpoints.html)・[ログアウト](https://docs.aws.amazon.com/cognito/latest/developerguide/logout-endpoint.html)・[セッションの管理](https://docs.aws.amazon.com/cognito/latest/developerguide/managing-user-sessions.html)
+
 ## Delivery
 
 - S3 はパブリックアクセスをすべてブロックし、CloudFront の OAC からだけ読む

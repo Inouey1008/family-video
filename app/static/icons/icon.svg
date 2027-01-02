@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <!-- アプリのアイコン。PNG はこの SVG から書き出す。角は iOS が丸めるので、四角いまま描く -->
+  <defs>
+    <path id="tail" d="M193 255L418 380 353 540Z" stroke-width="64" stroke-linejoin="round"/>
+    <path id="beak" d="M875.9 404L771 464.6V343.4Z" stroke-width="44" stroke-linejoin="round"/>
+    <clipPath id="body"><circle cx="538" cy="470" r="252"/></clipPath>
+  </defs>
+  <rect width="1024" height="1024" fill="#fff"/>
+  <path d="M488 695V800h45M600 695V800h45" fill="none" stroke="#7a7a7a" stroke-width="28" stroke-linecap="round" stroke-linejoin="round"/>
+  <use href="#tail" fill="#a8a8a8" stroke="#a8a8a8"/>
+  <use href="#beak" fill="#7a7a7a" stroke="#7a7a7a"/>
+  <circle cx="538" cy="470" r="252" fill="#1c1c1c"/>
+  <!-- 体と重なるところを少し濃くする -->
+  <g clip-path="url(#body)">
+    <use href="#tail" fill="#121212" stroke="#121212"/>
+    <use href="#beak" fill="#0d0d0d" stroke="#0d0d0d"/>
+  </g>
+  <circle cx="662" cy="366" r="29" fill="#fff"/>
+  <path d="M597 518L454.5 600.3V435.7Z" fill="#fff" stroke="#fff" stroke-width="74" stroke-linejoin="round"/>
+</svg>
