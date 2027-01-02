@@ -34,7 +34,7 @@ app/                    go.mod (module github.com/Inouey1008/family-video/app)
 │       └── config/     環境変数と SSM
 ├── migrations/         番号付きの SQL
 └── static/             S3 (static) に同期するファイル
-e2e/                    Playwright Test (TypeScript, yarn)。配らない開発用のツール ([Testing](testing.md))
+e2e/                    E2E と VRT (Playwright Test・Chromatic。TypeScript, yarn)。配らない開発用のツール ([Testing](testing.md))
 ```
 
 - フェイク (メモリの上で動く簡易版の実装。用語は [Testing](testing.md#terms)) は、インターフェースを持つパッケージの下の `〜test` に置く (Grafana と Go の `httptest` に倣う)

@@ -105,10 +105,11 @@ flowchart LR
   L --> S["static の S3 同期"]
   S --> I["CloudFront のキャッシュの無効化 (必要なら)"]
   I --> T["スモークテスト (dev だけ。/auth/login が 302)"]
-  T --> E["E2E (dev だけ。macOS のランナー)"]
+  T --> E["E2E とスクリーンショットの保存 (dev だけ。macOS のランナー)"]
 ```
 
 - `prod` の Environment は、タグ (`v*`) からの実行だけを受け付け、Actions の画面で承認するまで止まる。`task.yml` も、実行するときにリリースのタグを選ぶ
+- VRT は Chromatic で行い、マージの必須チェックにはしない ([ADR-0031](adr/0031-playwright.md))
 - E2E が落ちても、リリースは止めない。タグを打つかは結果を見て判断する ([Testing](specs/testing.md))
 - キャッシュの無効化は、`service-worker.js` などの差し替えを反映するため、必要なら行う。ロールバックは、エイリアスを前のバージョンに戻す
 - マイグレーションは、デプロイのジョブが Lambda の更新前に実行する。前のバージョンでも動く形で進める ([Data](specs/data.md))。DSQL は IAM 認証で接続できるので、マイグレーション用の Lambda は持たない
