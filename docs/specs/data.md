@@ -39,7 +39,7 @@ erDiagram
   }
   video_lifecycle_events {
     uuid id PK
-    uuid video_id FK
+    uuid video_id "動画の ID (外部キーは張らない。下の注記)"
     text action "upload_started など (下の表)"
     text performed_by FK "操作した家族。仕組みが行ったときは空"
     timestamptz created_at "起きた日時"
@@ -48,7 +48,7 @@ erDiagram
 ```
 
 ※ 型は仮。確定はマイグレーションを作るときに行う
-※ DSQL には外部キーがないので、関係は論理上のもの。整合はアプリで保つ
+※ 関係は外部キーで DB が守る (DSQL は 2026-08 から外部キーに対応)。ただし `video_lifecycle_events.video_id` には張らない。完全削除で `videos` の行を消したあとも、`purged` のイベントを残すため
 ※ ログインと本人確認は Cognito が行う。`members` は、画面に出す名前と、家族の ID の参照先として持つ
 ※ `video_lifecycle_events` は追加だけで、書き換えも削除もしない
 ※ 「誰がしたか」は `〜_by`、「誰のものか」は `member_id` と名付ける。どちらにも `members.id` を入れる
@@ -102,7 +102,7 @@ stateDiagram-v2
 - 7 日放置の判定は、最後のイベントが `upload_started` か `upload_failed` のまま、7 日たったかで行う
 - 通常の一覧は `ready` だけを出す。`uploading` と `failed` はアップロードの画面に、`deleted` は「削除した動画」の画面に出す ([UI](ui.md))
 - 家族は誰が削除した動画でも、「削除した動画」の画面から戻せる
-- 消す処理は、EventBridge Scheduler が同じ Lambda を日次に呼んで行う。`videos` の行と、S3 の全バージョン (古いバージョンを含む) を消す。`video_lifecycle_events` は `purged` を足して残す
+- 消す処理は、EventBridge Scheduler が同じ Lambda を日次に呼んで行う。その動画の `favorites` の行・`videos` の行と、S3 の全バージョン (古いバージョンを含む) を消す。DB の行は 1 つのトランザクションで、外部キーの子 (`favorites`) から消す。外部キーの削除時の動作 (`ON DELETE CASCADE`) には頼らない。`video_lifecycle_events` は `purged` を足して残す
 - 7 日放置の期間は、S3 の送りかけのパートを消すライフサイクルルール (7 日) と合わせている ([Upload](upload.md))
 - 消した行は、DSQL のバックアップに最大 7 日残る
 
