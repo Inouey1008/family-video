@@ -115,10 +115,10 @@ locals {
       name                = local.role_names["dev"]
       sub                 = "${local.github_sub_prefix}:environment:dev"
       managed_policy_arns = []
-      inline_policies = {
+      inline_policies = merge(local.env_deploy_policies["dev"], {
         deny-self-iam = local.deny_self_iam_policy
         state         = local.env_state_policy["dev"]
-      }
+      })
     }
     prod = {
       name                = local.role_names["prod"]

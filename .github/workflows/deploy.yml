@@ -1,0 +1,95 @@
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'app/**'
+      - 'infra/terraform/env/dev/**'
+      - 'infra/terraform/modules/app/**'
+      - 'mise.toml'
+      - '.github/workflows/deploy.yml'
+  # Dependabot の自動マージでは起動しないので、手でも流せるようにする
+  workflow_dispatch:
+
+permissions: {}
+
+# 途中で取り消すと、Terraform の state のロックが残るおそれがあるので、前のデプロイが終わるまで待つ
+concurrency:
+  group: deploy-dev
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash # pipefail を有効にする
+
+jobs:
+  deploy-dev:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: dev
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      TF_ROOT: infra/terraform/env/dev
+      TF_IN_AUTOMATION: 'true'
+      TF_VAR_aws_account_id: ${{ secrets.AWS_ACCOUNT_ID }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up tools
+        uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+
+      - name: Build
+        working-directory: app
+        env:
+          CGO_ENABLED: '0'
+          GOOS: linux
+          GOARCH: arm64
+        run: |
+          mkdir -p dist
+          go build -tags lambda.norpc -trimpath -ldflags="-s -w" -o dist/bootstrap ./cmd/lambda
+          zip -j -X dist/lambda.zip dist/bootstrap
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
+        with:
+          role-to-assume: arn:aws:iam::${{ secrets.AWS_ACCOUNT_ID }}:role/family-video-dev
+          role-session-name: deploy-${{ github.run_id }}
+          aws-region: ap-northeast-1
+          mask-aws-account-id: true
+
+      - name: Terraform init
+        env:
+          STATE_BUCKET: ${{ vars.TF_STATE_BUCKET }}
+        run: terraform -chdir="$TF_ROOT" init -input=false -backend-config="bucket=$STATE_BUCKET"
+
+      # ログは公開されるので、API などの ID を伏せる
+      - name: Terraform apply
+        run: |
+          terraform -chdir="$TF_ROOT" apply -auto-approve -input=false -no-color \
+            | sed -E 's/\[id=[^]]*\]/[id=***]/g'
+
+      - name: Update Lambda
+        run: |
+          function=$(terraform -chdir="$TF_ROOT" output -raw function_name)
+          alias=$(terraform -chdir="$TF_ROOT" output -raw alias_name)
+
+          version=$(aws lambda update-function-code --function-name "$function" \
+            --zip-file fileb://app/dist/lambda.zip --publish --query Version --output text)
+          aws lambda wait published-version-active --function-name "$function" --qualifier "$version"
+          aws lambda update-alias --function-name "$function" --name "$alias" \
+            --function-version "$version" --query FunctionVersion --output text
+
+      # CloudFront から Lambda まで通るかを確かめる。ログインを作ったら /auth/login の 302 に変える。
+      - name: Smoke test
+        run: |
+          url=$(terraform -chdir="$TF_ROOT" output -raw url)
+          echo "::add-mask::$url"
+          echo "::add-mask::${url#https://}"
+          body=$(curl --silent --show-error --fail --max-time 15 --retry 5 --retry-delay 5 --retry-all-errors "$url/")
+          [[ "$body" == "Hello" ]] || { echo "応答が Hello ではありません"; exit 1; }
