@@ -74,7 +74,7 @@ sequenceDiagram
 | 操作 | 行うところ |
 |---|---|
 | パスキーの追加 | Cognito の `/passkeys/add`。ログイン中の人だけが使える |
-| パスワードの変更 | Cognito の `/forgotPassword`。届いた確認コードを入れて設定し直す |
+| パスワードの変更 | Cognito の `/forgotPassword`。ログインしていなくても開けるページで、メールに届く確認コードで本人を確かめてから設定し直す |
 | 名前の変更 | アプリ。変えられるのは自分の名前だけ。対象は access token の `sub` で決め、リクエストの値は使わない |
 
 ログアウトは、次の順に行う。切れるのは、その端末のログインだけ。
@@ -85,7 +85,7 @@ sequenceDiagram
 
 - 1 に失敗しても、2 と 3 は行い、失敗をログに残す
 - なくした端末は、開発者が Cognito の `AdminUserGlobalSignOut` で、その人のすべての端末の refresh token を取り消す。残った access token も 15 分以内に切れる
-- Cognito のセッションの追跡 (session tracking。既定は無効) を有効にする。無効のままだと、refresh token を取り消しても Cognito 側のログイン (既定で 60 分) が残り、なくした端末からログインし直せるため。有効にして切れることは、ログインを作るときに `dev` で確かめる
+- Cognito のセッションの追跡 (session tracking。既定は無効) を有効にする。無効のままだと、refresh token を取り消しても Cognito 側のログイン (既定で 60 分) が残り、なくした端末からログインし直せるため。有効にして切れることは、ログインを作るときに `dev` で確かめる。切れなければ、Cognito 側のログインの期限が過ぎるまで、その人のユーザーを無効にしてから戻す手順にする
 
 参考: [managed login のページ](https://docs.aws.amazon.com/cognito/latest/developerguide/managed-login-endpoints.html)・[ログアウト](https://docs.aws.amazon.com/cognito/latest/developerguide/logout-endpoint.html)・[セッションの管理](https://docs.aws.amazon.com/cognito/latest/developerguide/managing-user-sessions.html)
 

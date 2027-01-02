@@ -85,7 +85,8 @@ html {
   line-height: var(--leading-normal);
 }
 
-/* iPhone では、設定した文字の大きさ (Dynamic Type) に合わせる */
+/* iPhone では、設定した文字の大きさ (Dynamic Type) に合わせる。
+   font は書体も上書きするが、iPhone のシステムフォントになるだけなので system-ui と変わらない */
 @supports (font: -apple-system-body) {
   html {
     font: -apple-system-body;
